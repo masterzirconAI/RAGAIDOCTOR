@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Diagnose. Repair. Validate. Optimize.</strong><br/>
-  An open-source reliability and controlled self-repair layer for Retrieval-Augmented Generation systems.
+  An installable reliability service and integration skill for Retrieval-Augmented Generation (RAG) systems.
 </p>
 
 <p align="center">
@@ -13,15 +13,27 @@
   <img alt="Status" src="https://img.shields.io/badge/status-early%20development-orange?style=for-the-badge">
 </p>
 
-**RAG AI Doctor** aims to make RAG systems observable, diagnosable and safer to improve. It inspects retrieval and generation traces, detects evidence-backed anomalies, identifies likely root causes, recommends targeted changes, and evaluates candidate repairs against reproducible tests.
+**RAG AI Doctor** is designed as an installable reliability service and an optional AI-agent skill for diagnosing and improving existing RAG systems. It analyzes execution traces, detects evidence-backed anomalies, identifies likely root causes, recommends targeted repairs, and validates candidate changes against reproducible evaluation sets.
 
-> **Project status: early development.** The current repository contains the initial architecture and diagnostic API foundation. Framework integrations, persistence, LLM-based diagnosis and repair execution are planned, not yet available. Contributions and feedback are welcome.
+> **Early development:** The repository currently defines the product architecture and engineering foundation. The service, CLI, framework adapters, agent skill and automated repair workflows are being implemented in stages. Do not treat planned capabilities as released features.
+
+## Product delivery model
+
+RAG AI Doctor will be available through three complementary interfaces:
+
+| Package | Target user | Purpose |
+|---|---|---|
+| **Standalone Service** | Platform / DevOps teams | Run diagnostics through a local or hosted HTTP API |
+| **CLI + Python SDK** | Developers / AI engineers | Install, inspect traces and run diagnostics in CI/CD |
+| **Agent Skill** | AI-agent users and tool orchestrators | Let an agent invoke documented diagnostic workflows through the service |
+
+The skill is an integration surface, not the diagnostic engine itself. It calls the same service/API as the CLI and SDK. This keeps security, evidence collection, permissions and repair policies consistent.
 
 ## Why this project?
 
-RAG quality problems are often difficult to locate. A weak answer may originate in document parsing, chunking, embeddings, retrieval filters, ranking, context assembly, prompts, model behavior, or missing source data. Improving the LLM alone does not necessarily fix the cause.
+A weak RAG answer can originate in document parsing, chunking, embeddings, retrieval filters, ranking, context assembly, prompts, model behavior or missing source data. Replacing the LLM alone does not necessarily fix the cause.
 
-RAG AI Doctor is designed to answer four questions:
+RAG AI Doctor is designed to answer:
 
 1. **What failed?** Detect a measurable anomaly in a RAG trace.
 2. **Why might it have failed?** Rank root-cause hypotheses and show supporting evidence.
@@ -33,42 +45,46 @@ RAG AI Doctor is designed to answer four questions:
 | Capability | Purpose | Status |
 |---|---|---|
 | Trace ingestion contract | Normalize RAG execution evidence | Foundation |
-| Deterministic anomaly checks | Detect empty retrieval, low scores, duplicate passages and missing answers | Foundation |
+| Deterministic anomaly checks | Detect measurable pipeline issues | Foundation |
 | Diagnostic findings | Explain anomalies with evidence and recommendations | Foundation |
+| Standalone service | Run diagnostics behind a local API | In progress |
+| CLI and Python SDK | Integrate diagnostics into developer workflows | Planned |
+| Agent skill | Invoke diagnostic workflows from compatible agents | Planned |
 | Framework adapters | Connect existing RAG implementations | Planned |
 | Root-cause intelligence | Rank plausible causes without inventing evidence | Planned |
-| Repair experiments | Test candidate chunking/retrieval/prompt configurations in isolation | Planned |
+| Repair experiments | Test candidate configurations in isolation | Planned |
 | Evaluation and regression | Compare baseline and candidate results | Planned |
-| Dashboard and project management | Explore traces, findings and experiments | Planned |
+| Dashboard | Explore traces, findings and experiments | Planned |
 
 ## Architecture
 
 ```text
- Existing RAG application
-   LangChain / LlamaIndex / Haystack / custom
-                  |
-             Trace adapter
-                  |
-          Normalized trace model
-                  |
-          Diagnostic analyzers
-                  |
-          Findings + evidence
-                  |
-          Root-cause hypotheses
-                  |
-         Repair recommendations
-                  |
-       Isolated evaluation sandbox
-                  |
-       Baseline / candidate comparison
-                  |
-           Human approval
-                  |
-       Customer-controlled rollout
+RAG application / framework
+          |
+   Trace adapters / SDK
+          |
+    RAG AI Doctor Service <---- CLI
+          |                    Agent Skill
+     Trace normalization
+          |
+   Diagnostic analyzers
+          |
+   Findings + evidence
+          |
+   Root-cause hypotheses
+          |
+  Repair recommendations
+          |
+ Isolated evaluation sandbox
+          |
+ Baseline / candidate comparison
+          |
+     Human approval
+          |
+ Customer-controlled rollout
 ```
 
-The product is intended to complement existing RAG frameworks, not replace them. See [Architecture](docs/ARCHITECTURE.md), [Anomaly catalog](docs/ANOMALY_CATALOG.md) and [Roadmap](docs/ROADMAP.md).
+The service is designed to complement existing RAG frameworks, not replace them. See [Architecture](docs/ARCHITECTURE.md), [Anomaly catalog](docs/ANOMALY_CATALOG.md), [Installation](docs/INSTALLATION.md), [Agent Skill](skills/rag-ai-doctor/SKILL.md) and [Roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -92,17 +108,9 @@ Then open:
 - API health: http://127.0.0.1:8000/health
 - Interactive API documentation: http://127.0.0.1:8000/docs
 
-Run tests and lint checks:
-
-```bash
-pytest
-ruff check .
-ruff format --check .
-```
+For container installation, deployment and agent-skill setup, see [Installation](docs/INSTALLATION.md).
 
 ## Example: submit a diagnostic trace
-
-The API accepts a normalized trace. The schema is intentionally provider-neutral.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/v1/diagnostics \
@@ -116,44 +124,26 @@ curl -X POST http://127.0.0.1:8000/v1/diagnostics \
   }'
 ```
 
-The response reports findings with stable anomaly codes, severity, evidence and recommended next actions. Do not send sensitive production content to a public demo or untrusted environment.
-
 ## Design principles
 
-- **Evidence before explanation:** every finding should be traceable to observable data.
+- **Evidence before explanation:** every finding must be traceable to observable data.
 - **No false certainty:** missing evidence is reported as unknown, not misclassified as failure.
 - **Human-governed remediation:** recommendations are advisory until explicitly approved.
 - **Reproducible evaluation:** compare baseline and candidate configurations on the same test cases.
 - **Provider neutrality:** keep LLM, embedding and reranking providers replaceable.
 - **Security and privacy:** minimize trace data, redact secrets and preserve tenant/document authorization boundaries.
 
-## Who is this for?
-
-- Developers building RAG applications.
-- AI engineers investigating retrieval and answer-quality problems.
-- Platform teams operating multiple RAG pipelines.
-- Researchers evaluating RAG reliability and self-correction methods.
-- Organizations that need auditable, controlled improvement workflows.
-
 ## Get involved
 
-We welcome contributions in anomaly detection, evaluation methodology, framework adapters, documentation, examples, security and UI.
+We welcome contributions in anomaly detection, evaluation methodology, framework adapters, service packaging, agent skills, documentation, examples, security and UI.
 
-- **Found a bug?** [Open an issue](https://github.com/masterzirconAI/RAGAIDOCTOR/issues/new).
-- **Have an idea?** Start a [Discussion](https://github.com/masterzirconAI/RAGAIDOCTOR/discussions) if enabled, or open an issue describing the use case.
-- **Want to contribute?** Read [CONTRIBUTING.md](CONTRIBUTING.md) and check the roadmap.
-- **Security concern?** Follow [SECURITY.md](SECURITY.md); do not publish vulnerabilities in an issue.
+- [Open an issue](https://github.com/masterzirconAI/RAGAIDOCTOR/issues/new) to report a bug or propose a feature.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+- Review [SECURITY.md](SECURITY.md) before sharing trace data or reporting vulnerabilities.
+- Star the repository to follow development.
 
-When reporting an anomaly, include a minimal reproducible example, expected behavior, observed behavior and sanitized trace evidence. Never include API keys, access tokens, personal data or confidential documents.
-
-## Roadmap
-
-The project is being built in stages: diagnostic foundation → root-cause intelligence → isolated repair experiments → dashboard and enterprise controls. See [ROADMAP.md](docs/ROADMAP.md) for implementation status.
+Never include API keys, access tokens, personal data or confidential documents in public issues.
 
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
-
----
-
-**RAG AI Doctor is a community project.** Star the repository to follow its progress, open an issue to propose a capability, or contribute a detector or integration.
